@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>汽水音乐广告自动化控制面板</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.js"></script>
+    <style>
+        /* ===== 样式已精简（与上一版相同） ===== */
+        :root {
+            --bg-body: #f5f7fc;
+            --bg-card: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #475569;
+            --border-color: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --radius: 12px;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --status-on: #22c55e;
+            --status-off: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: var(--bg-body);
+            color: var(--text-primary);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .app-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 20px;
+        }
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 16px 20px;
+            margin-bottom: 16px;
+        }
+        .card-title {
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+        .card-title i { width: 20px; color: var(--primary); }
+        .left-panel { display: flex; flex-direction: column; gap: 16px; }
+        .status-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+        .device-section { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .device-select { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border-color); background: white; font-size: 14px; min-width: 150px; }
+        .status-indicator { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+        .status-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+        .status-dot.on { background: var(--status-on); }
+        .status-dot.off { background: var(--status-off); }
+        .btn {
+            border: none; padding: 6px 14px; border-radius: 6px; font-size: 13px;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+            transition: all 0.2s;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-outline { background: transparent; border: 1px solid var(--border-color); }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .screenshot-wrapper {
+            position: relative; background: #0b1120; border-radius: var(--radius);
+            overflow: hidden; display: flex; justify-content: center; align-items: center;
+            min-height: 400px;
+        }
+        .screenshot-wrapper img { max-width: 100%; max-height: 600px; display: block; object-fit: contain; }
+        .screenshot-overlay {
+            position: absolute; bottom: 10px; right: 10px;
+            background: rgba(0,0,0,0.6); color: #fff; padding: 4px 12px; border-radius: 20px; font-size: 12px;
+        }
+        .step-description { font-size: 15px; font-weight: 500; padding: 8px 0 4px; color: var(--text-secondary); }
+        .step-description span { color: var(--text-primary); }
+
+        .log-container {
+            background: #0f172a; color: #e2e8f0; border-radius: var(--radius);
+            padding: 12px 16px; max-height: 200px; overflow-y: auto;
+            font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.6;
+        }
+        .log-entry { border-bottom: 1px solid #1e293b; padding: 2px 0; }
+        .log-entry .time { color: #94a3b8; margin-right: 12px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 8px 0 4px; }
+        .stat-item { background: #f8fafc; border-radius: 8px; padding: 8px 12px; text-align: center; }
+        .stat-item .value { font-size: 24px; font-weight: 700; color: var(--text-primary); }
+        .stat-item .label { font-size: 12px; color: var(--text-secondary); }
+
+        .right-panel { display: flex; flex-direction: column; gap: 16px; }
+        .param-group { display: flex; flex-direction: column; gap: 10px; }
+        .param-row { display: flex; align-items: center; justify-content: space-between; }
+        .param-row label { font-size: 14px; color: var(--text-secondary); }
+        .param-row input[type="number"],
+        .param-row input[type="text"] {
+            width: 90px; padding: 4px 8px; border: 1px solid var(--border-color);
+            border-radius: 4px; font-size: 13px;
+        }
+        .param-row input[type="range"] { width: 120px; }
+        .param-row .value-display { min-width: 30px; text-align: right; font-weight: 500; }
+
+        .control-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+        .control-buttons .btn { flex: 1 0 auto; justify-content: center; }
+
+        .template-list { max-height: 360px; overflow-y: auto; padding-right: 4px; }
+        .group-container {
+            margin-bottom: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .group-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-bottom: 1px solid var(--border-color);
+            cursor: default;
+        }
+        .group-header .group-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .group-header .group-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .group-header .group-actions i {
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: color 0.2s;
+        }
+        .group-header .group-actions i:hover {
+            color: var(--primary);
+        }
+        .group-header .group-actions i.fa-upload:hover {
+            color: var(--success);
+        }
+        .group-items {
+            padding: 4px 8px 4px 20px;
+        }
+        .template-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .template-item:last-child { border-bottom: none; }
+        .template-item .info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+        }
+        .template-item .thumb {
+            width: 28px;
+            height: 28px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #64748b;
+        }
+        .template-item .name-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .template-item .label {
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .template-item .filename {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+        .template-item .threshold-badge {
+            font-size: 10px;
+            color: var(--text-secondary);
+            background: #f1f5f9;
+            padding: 0 8px;
+            border-radius: 12px;
+        }
+        .template-item .actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .template-item .actions i {
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 14px;
+            transition: color 0.2s;
+        }
+        .template-item .actions i:hover {
+            color: var(--primary);
+        }
+        .template-item .actions i.fa-trash-alt:hover {
+            color: var(--danger);
+        }
+
+        .popup-checkbox-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+            padding: 4px 0;
+        }
+        .popup-checkbox-list label {
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        #cropModal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+        #cropModal .modal-box {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            max-width: 90%;
+            max-height: 90%;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+        }
+        #cropModal .modal-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            align-items: center;
+        }
+        #cropModal .modal-header h3 {
+            margin: 0;
+            font-size: 18px;
+        }
+        #cropModal .modal-header button {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+        #cropModal .modal-header button:hover {
+            color: var(--text-primary);
+        }
+        #cropModal .modal-body {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            max-height: 70vh;
+        }
+        #cropModal .modal-body img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+        #cropModal .modal-footer {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 16px;
+        }
+
+        @media (max-width: 1024px) { .app-container { grid-template-columns: 1fr; } }
+        @media (max-width: 600px) { .stats-grid { grid-template-columns: 1fr; } .status-bar { flex-direction: column; align-items: stretch; } }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<!-- 主布局 -->
+<div class="app-container">
+    <div class="left-panel">
+        <div class="card status-bar">
+            <div class="device-section">
+                <i class="fas fa-mobile-alt"></i>
+                <select id="deviceSelect" class="device-select"><option value="">请点击刷新设备</option></select>
+                <button class="btn btn-outline btn-sm" id="refreshDevices"><i class="fas fa-sync-alt"></i> 刷新</button>
+                <span class="status-indicator"><span class="status-dot off" id="statusDot"></span><span id="statusText">未连接</span></span>
+            </div>
+            <div><span id="runTime" style="font-size:13px; color:var(--text-secondary);"><i class="far fa-clock"></i> 运行: 00:00</span></div>
+        </div>
+
+        <div class="card" style="padding:0; overflow:hidden;">
+            <div class="screenshot-wrapper">
+                <img id="screenshotImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600'%3E%3Crect width='400' height='600' fill='%231e293b'/%3E%3Ctext x='50' y='300' fill='%2394a3b8' font-family='sans-serif' font-size='18'%3E等待截图...%3C/text%3E%3C/svg%3E" alt="手机截图">
+                <div class="screenshot-overlay">实时预览</div>
+            </div>
+            <div style="padding: 8px 16px 12px;">
+                <div class="step-description"><i class="fas fa-arrow-right" style="color:var(--primary);"></i> 当前步骤：<span id="currentStep">就绪</span></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><i class="fas fa-chart-simple"></i> 运行统计</div>
+            <div class="stats-grid">
+                <div class="stat-item"><div class="value" id="adCount">0</div><div class="label">已观看</div></div>
+                <div class="stat-item"><div class="value" id="remainCount">120</div><div class="label">剩余次数</div></div>
+                <div class="stat-item"><div class="value" id="loopCount">0</div><div class="label">循环轮次</div></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><i class="fas fa-terminal"></i> 实时日志</div>
+            <div class="log-container" id="logContainer"><div class="log-entry"><span class="time">[系统]</span> 等待启动...</div></div>
+        </div>
+    </div>
+
+    <div class="right-panel">
+        <div class="card">
+            <div class="card-title"><i class="fas fa-sliders-h"></i> 参数配置</div>
+            <div class="param-group">
+                <div class="param-row"><label>最大广告数</label><input type="number" id="maxAds" value="120" min="1" max="500"></div>
+                <div class="param-row"><label>匹配阈值</label><input type="range" id="thresholdSlider" min="0.6" max="0.95" step="0.01" value="0.80"><span class="value-display" id="thresholdDisplay">0.80</span></div>
+                <div class="param-row"><label>超时(秒)</label><input type="number" id="timeoutVal" value="45" min="10" max="120"></div>
+                <div class="param-row"><label>模板目录</label><input type="text" id="templateDir" value="templates" style="width:140px;"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><i class="fas fa-play-circle"></i> 运行控制</div>
+            <div class="control-buttons">
+                <button class="btn btn-success" id="btnStart"><i class="fas fa-play"></i> 启动</button>
+                <button class="btn btn-warning" id="btnPause" disabled><i class="fas fa-pause"></i> 暂停</button>
+                <button class="btn btn-danger" id="btnStop" disabled><i class="fas fa-stop"></i> 停止</button>
+                <button class="btn btn-outline" id="btnStep" disabled><i class="fas fa-forward"></i> 单步</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <i class="fas fa-images"></i> 模板管理
+                <span style="font-size:12px; font-weight:400; color:var(--text-secondary);">（分组管理，点击分组旁的📤新增并裁剪）</span>
+                <button id="btnToggleAll" class="btn btn-sm btn-outline" style="margin-left:auto; padding:2px 12px;">
+                    <i class="fas fa-toggle-on"></i> 全部启用
+                </button>
+            </div>
+            <div class="template-list" id="templateList"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><i class="fas fa-window-restore"></i> 弹窗自动处理</div>
+            <div class="popup-checkbox-list" id="popupCheckboxList"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 裁剪模态框 -->
+<div id="cropModal">
+    <div class="modal-box">
+        <div class="modal-header"><h3>✂️ 裁剪模板图片</h3><button id="cropCancelBtn">&times;</button></div>
+        <div class="modal-body"><img id="cropImage" src="" alt="裁剪图片"></div>
+        <div class="modal-footer">
+            <button id="cropResetBtn" class="btn btn-outline">重置</button>
+            <button id="cropConfirmBtn" class="btn btn-success"><i class="fas fa-check"></i> 裁剪并上传</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==============================================================
+    //  极致优化版 - 乐观更新，点击即响应
+    // ==============================================================
+
+    const API_BASE = 'http://localhost:5000/api';
+    const POLL_INTERVAL = 5000;
+
+    // DOM 引用
+    const $ = id => document.getElementById(id);
+    const deviceSelect = $('deviceSelect');
+    const statusDot = $('statusDot');
+    const statusText = $('statusText');
+    const screenshotImg = $('screenshotImg');
+    const currentStep = $('currentStep');
+    const adCountEl = $('adCount');
+    const remainCountEl = $('remainCount');
+    const loopCountEl = $('loopCount');
+    const logContainer = $('logContainer');
+    const maxAdsInput = $('maxAds');
+    const thresholdSlider = $('thresholdSlider');
+    const thresholdDisplay = $('thresholdDisplay');
+    const timeoutInput = $('timeoutVal');
+    const templateDirInput = $('templateDir');
+    const btnStart = $('btnStart');
+    const btnPause = $('btnPause');
+    const btnStop = $('btnStop');
+    const btnStep = $('btnStep');
+    const templateListEl = $('templateList');
+    const popupCheckboxList = $('popupCheckboxList');
+
+    let cropper = null;
+    let currentUploadGroup = null;
+    let currentFileName = null;
+
+    let isRunning = false;
+    let isPaused = false;
+    let adCount = 0;
+    let loopCount = 0;
+    let templates = [];          // 本地缓存
+
+    // ----- 辅助 -----
+    function addLog(msg) {
+        const t = new Date().toLocaleTimeString();
+        const e = document.createElement('div');
+        e.className = 'log-entry';
+        e.innerHTML = `<span class="time">[${t}]</span> ${msg}`;
+        logContainer.appendChild(e);
+        logContainer.scrollTop = logContainer.scrollHeight;
+        while (logContainer.children.length > 200) logContainer.removeChild(logContainer.firstChild);
+    }
+
+    function updateStats() {
+        adCountEl.textContent = adCount;
+        const max = parseInt(maxAdsInput.value) || 120;
+        remainCountEl.textContent = Math.max(0, max - adCount);
+        loopCountEl.textContent = loopCount;
+    }
+    function updateStep(text) { currentStep.textContent = text; }
+    function setStatus(ok, txt) {
+        if (ok) { statusDot.className = 'status-dot on'; statusText.textContent = txt || '已连接'; }
+        else { statusDot.className = 'status-dot off'; statusText.textContent = txt || '未连接'; }
+    }
+
+    // ----- API -----
+    async function callApi(endpoint, method = 'GET', data = null, timeout = 10000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeout);
+        const opts = { method, headers: { 'Content-Type': 'application/json' }, signal: controller.signal };
+        if (data) opts.body = JSON.stringify(data);
+        try {
+            const res = await fetch(API_BASE + endpoint, opts);
+            clearTimeout(timer);
+            return await res.json();
+        } catch (e) {
+            clearTimeout(timer);
+            if (e.name === 'AbortError') throw new Error('请求超时');
+            throw e;
+        }
+    }
+
+    // ----- 加载模板（从后端刷新缓存）-----
+    async function loadTemplates() {
+        try {
+            const data = await callApi('/templates');
+            templates = data || [];
+            templates.forEach(t => {
+                if (t.threshold > 1 || t.threshold < 0.1) t.threshold = 0.8;
+                t.threshold = Math.round(t.threshold * 100) / 100;
+            });
+            return templates;
+        } catch (e) {
+            addLog('❌ 获取模板列表失败：' + e.message);
+            return [];
+        }
+    }
+
+    // ----- 渲染（完全基于本地 templates）-----
+    function renderTemplates() {
+        const grouped = {};
+        templates.forEach(t => {
+            const g = t.group || '未分组';
+            if (!grouped[g]) grouped[g] = [];
+            grouped[g].push(t);
+        });
+
+        const order = ['watch_ad', 'close_ad', 'continue_ad', 'popup', 'live_exit', 'limit', '未分组'];
+        const sorted = Object.keys(grouped).sort((a,b) => {
+            const ia = order.indexOf(a) === -1 ? 999 : order.indexOf(a);
+            const ib = order.indexOf(b) === -1 ? 999 : order.indexOf(b);
+            return ia - ib;
+        });
+
+        const fragment = document.createDocumentFragment();
+        if (sorted.length === 0) {
+            const msg = document.createElement('div');
+            msg.style.cssText = 'color:var(--text-secondary);padding:12px;text-align:center;';
+            msg.textContent = '暂无模板，请点击分组旁的 📤 上传';
+            fragment.appendChild(msg);
+        } else {
+            for (const g of sorted) {
+                const items = grouped[g];
+                const enabledCount = items.filter(t => t.enabled).length;
+                const total = items.length;
+                const allEnabled = items.every(t => t.enabled);
+
+                const container = document.createElement('div');
+                container.className = 'group-container';
+                container.dataset.group = g;
+
+                const header = document.createElement('div');
+                header.className = 'group-header';
+                header.innerHTML = `
+                    <div class="group-title">
+                        <i class="fas fa-folder" style="color:var(--primary);"></i>
+                        ${getGroupLabel(g)}
+                        <span style="font-size:12px;color:var(--text-secondary);font-weight:400;">(${enabledCount}/${total} 启用)</span>
+                    </div>
+                    <div class="group-actions">
+                        <i class="fas fa-upload" data-action="upload-group" data-group="${g}" title="向此分组添加模板（裁剪上传）"></i>
+                        <i class="fas ${allEnabled ? 'fa-toggle-on' : 'fa-toggle-off'}"
+                           style="color:${allEnabled ? 'var(--primary)' : 'var(--text-secondary)'};"
+                           data-action="toggle-group" data-group="${g}" title="一键启用/禁用该组"></i>
+                    </div>
+                `;
+                container.appendChild(header);
+
+                const itemsDiv = document.createElement('div');
+                itemsDiv.className = 'group-items';
+                for (const tpl of items) {
+                    const item = document.createElement('div');
+                    item.className = 'template-item';
+                    item.dataset.name = tpl.name;
+                    const th = (tpl.threshold || 0.8).toFixed(2);
+                    item.innerHTML = `
+                        <div class="info">
+                            <div class="thumb">📷</div>
+                            <div class="name-group">
+                                <span class="label">${tpl.label}</span>
+                                <span class="filename">${tpl.name}  <span class="threshold-badge">阈值 ${th}</span></span>
+                            </div>
+                        </div>
+                        <div class="actions">
+                            <i class="fas ${tpl.enabled ? 'fa-toggle-on' : 'fa-toggle-off'}"
+                               style="color:${tpl.enabled ? 'var(--primary)' : 'var(--text-secondary)'};"
+                               data-action="toggle" data-name="${tpl.name}"></i>
+                            <i class="fas fa-trash-alt" data-action="delete" data-name="${tpl.name}"></i>
+                        </div>
+                    `;
+                    itemsDiv.appendChild(item);
+                }
+                container.appendChild(itemsDiv);
+                fragment.appendChild(container);
+            }
+        }
+
+        templateListEl.innerHTML = '';
+        templateListEl.appendChild(fragment);
+        bindTemplateEvents();
+        updateToggleAllButton();
+    }
+
+    function getGroupLabel(g) {
+        const map = {
+            'watch_ad': '📺 首页看广告入口',
+            'close_ad': '❌ 广告结束关闭',
+            'continue_ad': '🔄 再看一个继续',
+            'popup': '🪟 弹窗处理',
+            'live_exit': '📡 直播退出',
+            'limit': '⛔ 上限检测',
+            '未分组': '📁 未分组'
+        };
+        return map[g] || g;
+    }
+
+    // ===== 乐观更新核心函数 =====
+    // 单个模板切换（立即生效，异步同步）
+    async function toggleSingleTemplate(name, newStatus) {
+        // 1. 立即更新本地
+        const tpl = templates.find(t => t.name === name);
+        if (!tpl) return;
+        tpl.enabled = newStatus;
+        renderTemplates();  // 重绘
+
+        // 2. 异步同步后端（不等待）
+        callApi(`/templates/${name}`, 'PUT', { enabled: newStatus })
+            .then(() => addLog(`模板 "${tpl.label}" ${newStatus ? '启用' : '禁用'}`))
+            .catch(err => {
+                // 回滚本地状态
+                tpl.enabled = !newStatus;
+                renderTemplates();
+                addLog(`❌ 操作失败，已回滚：${err.message}`);
+            });
+    }
+
+    // 分组切换（立即生效）
+    async function toggleGroup(group, newStatus) {
+        const items = templates.filter(t => t.group === group);
+        if (items.length === 0) return;
+        // 1. 立即更新本地
+        items.forEach(t => t.enabled = newStatus);
+        renderTemplates();
+
+        // 2. 后台逐个同步
+        const promises = items.map(t => callApi(`/templates/${t.name}`, 'PUT', { enabled: newStatus }));
+        Promise.allSettled(promises)
+            .then(results => {
+                const failed = results.filter(r => r.status === 'rejected');
+                if (failed.length > 0) {
+                    // 有失败则重新加载服务器状态以修正
+                    loadTemplates().then(() => renderTemplates());
+                    addLog(`⚠️ 分组 "${getGroupLabel(group)}" 部分同步失败，已从服务器刷新`);
+                } else {
+                    addLog(`分组 "${getGroupLabel(group)}" 已${newStatus ? '全部启用' : '全部禁用'}`);
+                }
+            });
+    }
+
+    // 全局切换
+    async function toggleAllTemplates() {
+        if (templates.length === 0) { addLog('没有模板可操作'); return; }
+        const allEnabled = templates.every(t => t.enabled);
+        const newStatus = !allEnabled;
+        // 1. 立即更新所有
+        templates.forEach(t => t.enabled = newStatus);
+        renderTemplates();
+
+        // 2. 后台同步所有
+        const promises = templates.map(t => callApi(`/templates/${t.name}`, 'PUT', { enabled: newStatus }));
+        Promise.allSettled(promises)
+            .then(results => {
+                const failed = results.filter(r => r.status === 'rejected');
+                if (failed.length > 0) {
+                    loadTemplates().then(() => renderTemplates());
+                    addLog(`⚠️ 全局切换部分失败，已从服务器刷新`);
+                } else {
+                    addLog(`✅ 已${newStatus ? '全部启用' : '全部禁用'}所有模板`);
+                }
+            });
+    }
+
+    // 删除模板（立即移除）
+    async function deleteTemplate(name) {
+        const idx = templates.findIndex(t => t.name === name);
+        if (idx === -1) return;
+        const tpl = templates[idx];
+        // 1. 立即从列表移除
+        templates.splice(idx, 1);
+        renderTemplates();
+        addLog(`删除模板 "${tpl.label}"`);
+
+        // 2. 后台删除
+        try {
+            await callApi(`/templates/${name}`, 'DELETE');
+        } catch (err) {
+            // 删除失败则重新加载（可能服务器仍保留）
+            await loadTemplates();
+            renderTemplates();
+            addLog(`❌ 删除失败，已恢复：${err.message}`);
+        }
+    }
+
+    // ===== 事件绑定（使用事件代理）=====
+    function bindTemplateEvents() {
+        templateListEl.removeEventListener('click', handleTemplateClick);
+        templateListEl.addEventListener('click', handleTemplateClick);
+    }
+
+    async function handleTemplateClick(e) {
+        const target = e.target.closest('i');
+        if (!target) return;
+        const action = target.dataset.action;
+        const name = target.dataset.name;
+        const group = target.dataset.group;
+
+        if (action === 'toggle' && name) {
+            const tpl = templates.find(t => t.name === name);
+            if (!tpl) return;
+            const newStatus = !tpl.enabled;
+            toggleSingleTemplate(name, newStatus);
+            e.preventDefault();
+        } else if (action === 'delete' && name) {
+            if (!confirm(`确定要删除模板 "${name}" 吗？`)) return;
+            deleteTemplate(name);
+            e.preventDefault();
+        } else if (action === 'upload-group' && group) {
+            triggerUpload(group);
+            e.preventDefault();
+        } else if (action === 'toggle-group' && group) {
+            const items = templates.filter(t => t.group === group);
+            if (items.length === 0) return;
+            const allEnabled = items.every(t => t.enabled);
+            const newStatus = !allEnabled;
+            toggleGroup(group, newStatus);
+            e.preventDefault();
+        }
+    }
+
+    // ===== 上传触发（保持等待，因为必须确认成功）=====
+    function triggerUpload(group) {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/png';
+        input.style.display = 'none';
+        document.body.appendChild(input);
+        input.click();
+        input.addEventListener('change', function(ev) {
+            if (this.files.length === 0) { document.body.removeChild(input); return; }
+            const file = this.files[0];
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                showCropModal(e.target.result, group, file.name);
+                document.body.removeChild(input);
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // ===== 裁剪 =====
+    function showCropModal(src, group, fileName) {
+        currentUploadGroup = group;
+        currentFileName = fileName;
+        const modal = document.getElementById('cropModal');
+        const img = document.getElementById('cropImage');
+        modal.style.display = 'flex';
+        img.src = src;
+        img.onload = function() {
+            if (cropper) cropper.destroy();
+            cropper = new Cropper(img, {
+                aspectRatio: NaN,
+                viewMode: 1,
+                autoCropArea: 0.8,
+                background: false,
+                zoomable: true,
+                scalable: false,
+            });
+        };
+        if (img.complete) img.onload();
+    }
+
+    function closeCropModal() {
+        if (cropper) { cropper.destroy(); cropper = null; }
+        document.getElementById('cropModal').style.display = 'none';
+        document.getElementById('cropImage').src = '';
+        currentUploadGroup = null;
+        currentFileName = null;
+    }
+
+    async function cropAndUpload() {
+        if (!cropper) return;
+        const canvas = cropper.getCroppedCanvas({
+            width: 300, height: 300,
+            minWidth: 50, minHeight: 50,
+            imageSmoothingQuality: 'high'
+        });
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+        const formData = new FormData();
+        const baseName = currentFileName ? currentFileName.replace(/\.png$/i, '') : '裁剪模板';
+        formData.append('file', blob, currentFileName || `${baseName}.png`);
+        formData.append('group', currentUploadGroup);
+        formData.append('label', baseName);
+        formData.append('threshold', thresholdSlider.value || 0.80);
+
+        try {
+            const res = await fetch(API_BASE + '/templates/upload', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.success) {
+                await loadTemplates();
+                renderTemplates();
+                addLog(`✅ 上传到分组 "${getGroupLabel(currentUploadGroup)}"：${data.name}`);
+            } else {
+                addLog(`❌ 上传失败：${data.message || '未知错误'}`);
+            }
+        } catch (e) {
+            addLog(`❌ 上传异常：${e.message}`);
+        } finally {
+            closeCropModal();
+        }
+    }
+
+    // ===== 全局按钮状态 =====
+    function updateToggleAllButton() {
+        const btn = document.getElementById('btnToggleAll');
+        if (!templates || templates.length === 0) {
+            btn.innerHTML = '<i class="fas fa-toggle-off"></i> 无模板';
+            return;
+        }
+        const allEnabled = templates.every(t => t.enabled);
+        if (allEnabled) {
+            btn.innerHTML = '<i class="fas fa-toggle-on"></i> 全部禁用';
+            btn.style.color = 'var(--primary)';
+        } else {
+            btn.innerHTML = '<i class="fas fa-toggle-off"></i> 全部启用';
+            btn.style.color = 'var(--text-secondary)';
+        }
+    }
+
+    // ===== 弹窗复选框 =====
+    function renderPopupCheckboxes() {
+        const popupNames = ['popup_close', 'update_close', 'cancel', 'skip', 'popup_cancel', 'live_exit_confirm', 'confirm_exit'];
+        const popupTemplates = templates.filter(t => popupNames.includes(t.name));
+        popupCheckboxList.innerHTML = popupTemplates.map(tpl => `
+            <label>
+                <input type="checkbox" ${tpl.enabled ? 'checked' : ''} data-name="${tpl.name}">
+                ${tpl.label}
+            </label>
+        `).join('');
+
+        popupCheckboxList.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            cb.removeEventListener('change', handlePopupChange);
+            cb.addEventListener('change', handlePopupChange);
+        });
+    }
+
+    async function handlePopupChange(e) {
+        const name = this.dataset.name;
+        const tpl = templates.find(t => t.name === name);
+        if (!tpl) return;
+        const newStatus = this.checked;
+        // 乐观更新
+        tpl.enabled = newStatus;
+        renderTemplates();
+        // 异步同步
+        try {
+            await callApi(`/templates/${name}`, 'PUT', { enabled: newStatus });
+            addLog(`弹窗 "${tpl.label}" ${newStatus ? '启用' : '禁用'}`);
+        } catch (err) {
+            tpl.enabled = !newStatus;
+            renderTemplates();
+            addLog(`❌ 弹窗操作失败，已回滚：${err.message}`);
+            this.checked = !newStatus; // 恢复复选框状态
+        }
+    }
+
+    // ===== 刷新模板（完整从后端加载）=====
+    async function refreshTemplates() {
+        await loadTemplates();
+        renderTemplates();
+        renderPopupCheckboxes();
+    }
+
+    // ===== 控制按钮（保持不变）=====
+    btnStart.addEventListener('click', async function() {
+        if (isRunning && !isPaused) return;
+        if (isPaused) {
+            isPaused = false;
+            btnPause.innerHTML = '<i class="fas fa-pause"></i> 暂停';
+            btnStart.disabled = true;
+            btnPause.disabled = false;
+            btnStop.disabled = false;
+            btnStep.disabled = true;
+            addLog('继续运行');
+            updateStep('运行中');
+            await callApi('/resume', 'POST');
+            return;
+        }
+        const maxAds = parseInt(maxAdsInput.value) || 120;
+        const threshold = parseFloat(thresholdSlider.value);
+        const timeout = parseInt(timeoutInput.value) || 45;
+        const templateDir = templateDirInput.value || 'templates';
+        adCount = 0; loopCount = 0;
+        updateStats();
+        updateStep('正在启动...');
+        addLog(`启动脚本，最大广告: ${maxAds}, 阈值: ${threshold}, 超时: ${timeout}s`);
+        try {
+            const result = await callApi('/start', 'POST', { maxAds, threshold, timeout, templateDir });
+            if (result.success) {
+                isRunning = true; isPaused = false;
+                btnStart.disabled = true;
+                btnPause.disabled = false; btnPause.innerHTML = '<i class="fas fa-pause"></i> 暂停';
+                btnStop.disabled = false; btnStep.disabled = true;
+                addLog('脚本已启动');
+                updateStep('运行中');
+                startMockLoop();
+            } else {
+                addLog('启动失败: ' + (result.message || '未知错误'));
+            }
+        } catch (err) {
+            addLog('❌ 启动异常：' + err.message);
+        }
+    });
+
+    btnPause.addEventListener('click', async function() {
+        if (!isRunning || isPaused) return;
+        isPaused = true;
+        btnPause.innerHTML = '<i class="fas fa-play"></i> 继续';
+        btnStart.disabled = false; btnStart.innerHTML = '<i class="fas fa-play"></i> 继续';
+        btnStep.disabled = false;
+        addLog('暂停运行');
+        updateStep('已暂停');
+        await callApi('/pause', 'POST');
+    });
+
+    btnStop.addEventListener('click', async function() {
+        if (!isRunning) return;
+        isRunning = false; isPaused = false;
+        btnStart.disabled = false; btnStart.innerHTML = '<i class="fas fa-play"></i> 启动';
+        btnPause.disabled = true; btnPause.innerHTML = '<i class="fas fa-pause"></i> 暂停';
+        btnStop.disabled = true; btnStep.disabled = true;
+        addLog('停止脚本');
+        updateStep('已停止');
+        await callApi('/stop', 'POST');
+        clearInterval(window._mockInterval);
+    });
+
+    btnStep.addEventListener('click', async function() {
+        if (!isRunning || !isPaused) return;
+        addLog('执行单步...');
+        updateStep('单步执行中');
+        await callApi('/step', 'POST');
+        adCount += 1; loopCount += 1;
+        updateStats();
+        updateStep('单步完成');
+        addLog('单步完成，已观看 ' + adCount);
+        updateScreenshot();
+    });
+
+    document.getElementById('refreshDevices').addEventListener('click', async function() {
+        addLog('刷新设备列表...');
+        try {
+            const res = await callApi('/devices');
+            deviceSelect.innerHTML = '';
+            if (res.length === 0) {
+                deviceSelect.innerHTML = '<option value="">未发现设备</option>';
+                setStatus(false, '无设备');
+            } else {
+                res.forEach(dev => {
+                    const opt = document.createElement('option');
+                    opt.value = dev; opt.textContent = dev;
+                    deviceSelect.appendChild(opt);
+                });
+                setStatus(true, `已连接 (${res.length}台)`);
+                addLog(`发现 ${res.length} 台设备`);
+            }
+        } catch (e) {
+            addLog('❌ 获取设备列表失败，请检查后端');
+            setStatus(false, '连接失败');
+        }
+    });
+
+    thresholdSlider.addEventListener('input', function() {
+        thresholdDisplay.textContent = parseFloat(this.value).toFixed(2);
+    });
+
+    // ===== 截图更新 =====
+    async function updateScreenshot() {
+        try {
+            const res = await fetch(API_BASE + '/screenshot');
+            const data = await res.json();
+            if (data.image) screenshotImg.src = 'data:image/png;base64,' + data.image;
+        } catch (e) { /* ignore */ }
+    }
+
+    // ===== 模拟循环（仅演示）=====
+    function startMockLoop() {
+        let count = 0;
+        if (window._mockInterval) clearInterval(window._mockInterval);
+        window._mockInterval = setInterval(() => {
+            if (!isRunning || isPaused) return;
+            count++;
+            loopCount++;
+            if (count % 2 === 0) {
+                adCount++;
+                updateStats();
+                addLog(`观看广告 #${adCount}`);
+                updateStep(`广告播放中 (${adCount}/${maxAdsInput.value})`);
+                screenshotImg.src = `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600'%3E%3Crect width='400' height='600' fill='%231e293b'/%3E%3Ctext x='50' y='300' fill='%2394a3b8' font-size='18'%3E广告 #${adCount}%3C/text%3E%3C/svg%3E`;
+            } else {
+                updateStep('等待关闭按钮...');
+                addLog('等待关闭按钮出现');
+            }
+            if (adCount >= parseInt(maxAdsInput.value)) {
+                addLog('已达到最大广告数，自动停止');
+                btnStop.click();
+            }
+        }, 3000);
+    }
+
+    // ===== 定时轮询 =====
+    setInterval(async () => {
+        try {
+            const status = await callApi('/status');
+            if (status.running) {
+                adCount = status.ad_count || 0;
+                loopCount = status.loop_count || 0;
+                updateStats();
+                updateStep(status.step || '运行中');
+            }
+            await updateScreenshot();
+        } catch (e) { /* 静默 */ }
+    }, POLL_INTERVAL);
+
+    // ===== 模态框绑定 =====
+    document.getElementById('cropConfirmBtn').addEventListener('click', cropAndUpload);
+    document.getElementById('cropCancelBtn').addEventListener('click', closeCropModal);
+    document.getElementById('cropResetBtn').addEventListener('click', function() {
+        if (cropper) cropper.reset();
+    });
+    document.getElementById('cropModal').addEventListener('click', function(e) {
+        if (e.target === this) closeCropModal();
+    });
+
+    document.getElementById('btnToggleAll').addEventListener('click', toggleAllTemplates);
+
+    // ===== 初始化 =====
+    async function init() {
+        setStatus(false, '请刷新设备');
+        await refreshTemplates();
+        updateStats();
+        updateStep('就绪');
+        addLog('控制面板已加载，请点击“刷新设备”');
+        thresholdDisplay.textContent = thresholdSlider.value;
+        document.getElementById('refreshDevices').click();
+    }
+    init();
+
+    window.addEventListener('beforeunload', function() {
+        if (window._mockInterval) clearInterval(window._mockInterval);
+        if (cropper) cropper.destroy();
+    });
+</script>
+</body>
+</html>
