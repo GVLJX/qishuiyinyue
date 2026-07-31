@@ -110,7 +110,6 @@ def upload_template():
     if file.filename == '':
         return jsonify({"success": False, "message": "文件名为空"}), 400
 
-    # 获取表单参数
     name = request.form.get('name')
     if not name:
         name = os.path.splitext(file.filename)[0]
@@ -120,16 +119,11 @@ def upload_template():
     threshold = float(request.form.get('threshold', core.THRESHOLD))
 
     file_data = file.read()
-    # 保存到根目录
     core.save_template_file(name, group, file_data)
 
-    # 添加到配置（如果不存在）
     exists = any(t['name'] == name for t in core.get_templates())
     if not exists:
         core.add_template(name, label, group, threshold)
-    else:
-        # 如果已存在，只更新图片文件，配置不变
-        pass
 
     return jsonify({"success": True, "name": name, "group": group})
 
@@ -140,4 +134,9 @@ def health():
 
 if __name__ == '__main__':
     os.makedirs(core.TEMPLATE_DIR, exist_ok=True)
+    print("=" * 50)
+    print("🚀 广告脚本后端启动中...")
+    print(f"📁 模板目录: {core.TEMPLATE_DIR}")
+    print(f"📄 配置文件: {core.TEMPLATES_CONFIG_FILE}")
+    print("=" * 50)
     app.run(host='0.0.0.0', port=5000, debug=False)

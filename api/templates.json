@@ -4,97 +4,103 @@
     "label": "首页看广告入口",
     "group": "watch_ad",
     "enabled": false,
-    "threshold": 5
+    "threshold": 0.8,
+    "priority": 0
   },
   {
     "name": "close_ad_1",
     "label": "广告结束关闭(样式1)",
     "group": "close_ad",
     "enabled": false,
-    "threshold": 0.8
-  },
-  {
-    "name": "close_ad_2",
-    "label": "广告结束关闭(样式2)",
-    "group": "close_ad",
-    "enabled": false,
-    "threshold": 0.8
+    "threshold": 0.8,
+    "priority": 0
   },
   {
     "name": "continue_ad",
     "label": "再看一个继续",
     "group": "continue_ad",
     "enabled": false,
-    "threshold": 0.8
+    "threshold": 0.8,
+    "priority": 0
   },
   {
     "name": "popup_cancel",
     "label": "弹窗取消",
     "group": "popup",
     "enabled": false,
-    "threshold": 0.82
+    "threshold": 0.82,
+    "priority": 0
   },
   {
     "name": "popup_close",
     "label": "通用弹窗关闭",
     "group": "popup",
     "enabled": false,
-    "threshold": 0.78
+    "threshold": 0.78,
+    "priority": 0
   },
   {
     "name": "update_close",
     "label": "更新提示关闭",
     "group": "popup",
     "enabled": false,
-    "threshold": 0.75
+    "threshold": 0.75,
+    "priority": 0
   },
   {
     "name": "cancel",
     "label": "取消按钮",
     "group": "popup",
     "enabled": false,
-    "threshold": 0.8
+    "threshold": 0.8,
+    "priority": 0
   },
   {
     "name": "skip",
     "label": "跳过按钮",
     "group": "popup",
     "enabled": false,
-    "threshold": 0.8
+    "threshold": 0.8,
+    "priority": 0
   },
   {
     "name": "live_exit_1",
     "label": "直播退出(样式1)",
     "group": "live_exit",
     "enabled": false,
-    "threshold": 0.8
+    "threshold": 0.8,
+    "priority": 0
   },
   {
     "name": "live_exit_2",
     "label": "直播退出(样式2)",
     "group": "live_exit",
     "enabled": false,
-    "threshold": 0.8
+    "threshold": 0.8,
+    "priority": 0
   },
   {
     "name": "live_exit_confirm",
     "label": "退出直播确认",
     "group": "live_exit",
     "enabled": false,
-    "threshold": 0.8
+    "threshold": 0.8,
+    "priority": 0
   },
   {
     "name": "limit_text",
     "label": "次数已达上限",
     "group": "limit",
     "enabled": false,
-    "threshold": 0.85
+    "threshold": 0.85,
+    "priority": 0
   },
   {
     "name": "confirm_exit",
     "label": "确认退出(返回键)",
     "group": "popup",
     "enabled": false,
-    "threshold": 0.8
+    "threshold": 0.8,
+    "priority": 0
   }
 ]

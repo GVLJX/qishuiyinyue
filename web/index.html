@@ -5,10 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>汽水音乐广告自动化控制面板</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.12/cropper.min.js"></script>
     <style>
-        /* ===== 样式已精简（与上一版相同） ===== */
+        /* ===== 全局样式 ===== */
         :root {
             --bg-body: #f5f7fc;
             --bg-card: #ffffff;
@@ -93,7 +91,6 @@
         }
         .step-description { font-size: 15px; font-weight: 500; padding: 8px 0 4px; color: var(--text-secondary); }
         .step-description span { color: var(--text-primary); }
-
         .log-container {
             background: #0f172a; color: #e2e8f0; border-radius: var(--radius);
             padding: 12px 16px; max-height: 200px; overflow-y: auto;
@@ -101,12 +98,10 @@
         }
         .log-entry { border-bottom: 1px solid #1e293b; padding: 2px 0; }
         .log-entry .time { color: #94a3b8; margin-right: 12px; }
-
         .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 8px 0 4px; }
         .stat-item { background: #f8fafc; border-radius: 8px; padding: 8px 12px; text-align: center; }
         .stat-item .value { font-size: 24px; font-weight: 700; color: var(--text-primary); }
         .stat-item .label { font-size: 12px; color: var(--text-secondary); }
-
         .right-panel { display: flex; flex-direction: column; gap: 16px; }
         .param-group { display: flex; flex-direction: column; gap: 10px; }
         .param-row { display: flex; align-items: center; justify-content: space-between; }
@@ -118,7 +113,6 @@
         }
         .param-row input[type="range"] { width: 120px; }
         .param-row .value-display { min-width: 30px; text-align: right; font-weight: 500; }
-
         .control-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
         .control-buttons .btn { flex: 1 0 auto; justify-content: center; }
 
@@ -226,6 +220,48 @@
             color: var(--danger);
         }
 
+        .priority-control {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-left: 6px;
+        }
+        .priority-control .priority-btn {
+            background: var(--bg-body);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            width: 22px;
+            height: 22px;
+            font-size: 14px;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            transition: 0.2s;
+        }
+        .priority-control .priority-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        .priority-control .priority-input {
+            width: 36px;
+            height: 22px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 12px;
+            padding: 0 2px;
+            background: white;
+            color: var(--text-primary);
+        }
+        .priority-control .priority-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
         .popup-checkbox-list {
             display: flex;
             flex-wrap: wrap;
@@ -237,67 +273,6 @@
             display: flex;
             align-items: center;
             gap: 4px;
-        }
-
-        #cropModal {
-            display: none;
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0,0,0,0.7);
-            z-index: 9999;
-            justify-content: center;
-            align-items: center;
-        }
-        #cropModal .modal-box {
-            background: #fff;
-            border-radius: 12px;
-            padding: 20px;
-            max-width: 90%;
-            max-height: 90%;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
-            display: flex;
-            flex-direction: column;
-        }
-        #cropModal .modal-header {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 12px;
-            align-items: center;
-        }
-        #cropModal .modal-header h3 {
-            margin: 0;
-            font-size: 18px;
-        }
-        #cropModal .modal-header button {
-            background: none;
-            border: none;
-            font-size: 28px;
-            cursor: pointer;
-            color: var(--text-secondary);
-        }
-        #cropModal .modal-header button:hover {
-            color: var(--text-primary);
-        }
-        #cropModal .modal-body {
-            flex: 1;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            max-height: 70vh;
-        }
-        #cropModal .modal-body img {
-            max-width: 100%;
-            max-height: 100%;
-        }
-        #cropModal .modal-footer {
-            display: flex;
-            gap: 10px;
-            justify-content: flex-end;
-            margin-top: 16px;
         }
 
         @media (max-width: 1024px) { .app-container { grid-template-columns: 1fr; } }
@@ -321,7 +296,6 @@
             </div>
             <div><span id="runTime" style="font-size:13px; color:var(--text-secondary);"><i class="far fa-clock"></i> 运行: 00:00</span></div>
         </div>
-
         <div class="card" style="padding:0; overflow:hidden;">
             <div class="screenshot-wrapper">
                 <img id="screenshotImg" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='600'%3E%3Crect width='400' height='600' fill='%231e293b'/%3E%3Ctext x='50' y='300' fill='%2394a3b8' font-family='sans-serif' font-size='18'%3E等待截图...%3C/text%3E%3C/svg%3E" alt="手机截图">
@@ -331,7 +305,6 @@
                 <div class="step-description"><i class="fas fa-arrow-right" style="color:var(--primary);"></i> 当前步骤：<span id="currentStep">就绪</span></div>
             </div>
         </div>
-
         <div class="card">
             <div class="card-title"><i class="fas fa-chart-simple"></i> 运行统计</div>
             <div class="stats-grid">
@@ -340,7 +313,6 @@
                 <div class="stat-item"><div class="value" id="loopCount">0</div><div class="label">循环轮次</div></div>
             </div>
         </div>
-
         <div class="card">
             <div class="card-title"><i class="fas fa-terminal"></i> 实时日志</div>
             <div class="log-container" id="logContainer"><div class="log-entry"><span class="time">[系统]</span> 等待启动...</div></div>
@@ -371,7 +343,7 @@
         <div class="card">
             <div class="card-title">
                 <i class="fas fa-images"></i> 模板管理
-                <span style="font-size:12px; font-weight:400; color:var(--text-secondary);">（分组管理，点击分组旁的📤新增并裁剪）</span>
+                <span style="font-size:12px; font-weight:400; color:var(--text-secondary);">（优先权数字越小越优先）</span>
                 <button id="btnToggleAll" class="btn btn-sm btn-outline" style="margin-left:auto; padding:2px 12px;">
                     <i class="fas fa-toggle-on"></i> 全部启用
                 </button>
@@ -386,27 +358,15 @@
     </div>
 </div>
 
-<!-- 裁剪模态框 -->
-<div id="cropModal">
-    <div class="modal-box">
-        <div class="modal-header"><h3>✂️ 裁剪模板图片</h3><button id="cropCancelBtn">&times;</button></div>
-        <div class="modal-body"><img id="cropImage" src="" alt="裁剪图片"></div>
-        <div class="modal-footer">
-            <button id="cropResetBtn" class="btn btn-outline">重置</button>
-            <button id="cropConfirmBtn" class="btn btn-success"><i class="fas fa-check"></i> 裁剪并上传</button>
-        </div>
-    </div>
-</div>
-
 <script>
     // ==============================================================
-    //  极致优化版 - 乐观更新，点击即响应
+    //  完整前端逻辑（无裁剪，直接上传）
     // ==============================================================
 
     const API_BASE = 'http://localhost:5000/api';
     const POLL_INTERVAL = 5000;
 
-    // DOM 引用
+    // ----- DOM 引用 -----
     const $ = id => document.getElementById(id);
     const deviceSelect = $('deviceSelect');
     const statusDot = $('statusDot');
@@ -429,15 +389,12 @@
     const templateListEl = $('templateList');
     const popupCheckboxList = $('popupCheckboxList');
 
-    let cropper = null;
-    let currentUploadGroup = null;
-    let currentFileName = null;
-
+    // ----- 状态 -----
     let isRunning = false;
     let isPaused = false;
     let adCount = 0;
     let loopCount = 0;
-    let templates = [];          // 本地缓存
+    let templates = [];
 
     // ----- 辅助 -----
     function addLog(msg) {
@@ -479,7 +436,7 @@
         }
     }
 
-    // ----- 加载模板（从后端刷新缓存）-----
+    // ----- 加载模板 -----
     async function loadTemplates() {
         try {
             const data = await callApi('/templates');
@@ -487,6 +444,7 @@
             templates.forEach(t => {
                 if (t.threshold > 1 || t.threshold < 0.1) t.threshold = 0.8;
                 t.threshold = Math.round(t.threshold * 100) / 100;
+                if (t.priority === undefined) t.priority = 0;
             });
             return templates;
         } catch (e) {
@@ -495,7 +453,7 @@
         }
     }
 
-    // ----- 渲染（完全基于本地 templates）-----
+    // ----- 渲染模板（含优先权控件）-----
     function renderTemplates() {
         const grouped = {};
         templates.forEach(t => {
@@ -537,7 +495,7 @@
                         <span style="font-size:12px;color:var(--text-secondary);font-weight:400;">(${enabledCount}/${total} 启用)</span>
                     </div>
                     <div class="group-actions">
-                        <i class="fas fa-upload" data-action="upload-group" data-group="${g}" title="向此分组添加模板（裁剪上传）"></i>
+                        <i class="fas fa-upload" data-action="upload-group" data-group="${g}" title="上传模板（直接保存）"></i>
                         <i class="fas ${allEnabled ? 'fa-toggle-on' : 'fa-toggle-off'}"
                            style="color:${allEnabled ? 'var(--primary)' : 'var(--text-secondary)'};"
                            data-action="toggle-group" data-group="${g}" title="一键启用/禁用该组"></i>
@@ -552,6 +510,7 @@
                     item.className = 'template-item';
                     item.dataset.name = tpl.name;
                     const th = (tpl.threshold || 0.8).toFixed(2);
+                    const priority = tpl.priority || 0;
                     item.innerHTML = `
                         <div class="info">
                             <div class="thumb">📷</div>
@@ -561,6 +520,11 @@
                             </div>
                         </div>
                         <div class="actions">
+                            <div class="priority-control">
+                                <button class="priority-btn" data-action="priority-down" data-name="${tpl.name}">−</button>
+                                <input type="number" class="priority-input" data-name="${tpl.name}" value="${priority}" min="0" max="999">
+                                <button class="priority-btn" data-action="priority-up" data-name="${tpl.name}">+</button>
+                            </div>
                             <i class="fas ${tpl.enabled ? 'fa-toggle-on' : 'fa-toggle-off'}"
                                style="color:${tpl.enabled ? 'var(--primary)' : 'var(--text-secondary)'};"
                                data-action="toggle" data-name="${tpl.name}"></i>
@@ -578,6 +542,7 @@
         templateListEl.appendChild(fragment);
         bindTemplateEvents();
         updateToggleAllButton();
+        bindPriorityEvents();
     }
 
     function getGroupLabel(g) {
@@ -593,94 +558,171 @@
         return map[g] || g;
     }
 
-    // ===== 乐观更新核心函数 =====
-    // 单个模板切换（立即生效，异步同步）
+    // ===== 优先权事件 =====
+    function bindPriorityEvents() {
+        document.querySelectorAll('.priority-btn[data-action="priority-down"]').forEach(btn => {
+            btn.removeEventListener('click', handlePriorityDown);
+            btn.addEventListener('click', handlePriorityDown);
+        });
+        document.querySelectorAll('.priority-btn[data-action="priority-up"]').forEach(btn => {
+            btn.removeEventListener('click', handlePriorityUp);
+            btn.addEventListener('click', handlePriorityUp);
+        });
+        document.querySelectorAll('.priority-input').forEach(inp => {
+            inp.removeEventListener('change', handlePriorityChange);
+            inp.addEventListener('change', handlePriorityChange);
+        });
+    }
+
+    function handlePriorityDown(e) {
+        const name = this.dataset.name;
+        const input = document.querySelector(`.priority-input[data-name="${name}"]`);
+        if (!input) return;
+        let val = parseInt(input.value) || 0;
+        val = Math.max(0, val - 1);
+        input.value = val;
+        updatePriority(name, val);
+    }
+
+    function handlePriorityUp(e) {
+        const name = this.dataset.name;
+        const input = document.querySelector(`.priority-input[data-name="${name}"]`);
+        if (!input) return;
+        let val = parseInt(input.value) || 0;
+        val = Math.min(999, val + 1);
+        input.value = val;
+        updatePriority(name, val);
+    }
+
+    function handlePriorityChange(e) {
+        const name = this.dataset.name;
+        let val = parseInt(this.value);
+        if (isNaN(val) || val < 0) val = 0;
+        if (val > 999) val = 999;
+        this.value = val;
+        updatePriority(name, val);
+    }
+
+    async function updatePriority(name, priority) {
+        try {
+            await callApi(`/templates/${name}`, 'PUT', { priority: priority });
+            const tpl = templates.find(t => t.name === name);
+            if (tpl) tpl.priority = priority;
+        } catch (e) {
+            console.error('更新优先级失败', e);
+            addLog(`❌ 更新优先级失败: ${e.message}`);
+        }
+    }
+
+    // ===== 模板操作函数 =====
     async function toggleSingleTemplate(name, newStatus) {
-        // 1. 立即更新本地
         const tpl = templates.find(t => t.name === name);
         if (!tpl) return;
         tpl.enabled = newStatus;
-        renderTemplates();  // 重绘
-
-        // 2. 异步同步后端（不等待）
+        renderTemplates();
         callApi(`/templates/${name}`, 'PUT', { enabled: newStatus })
             .then(() => addLog(`模板 "${tpl.label}" ${newStatus ? '启用' : '禁用'}`))
             .catch(err => {
-                // 回滚本地状态
                 tpl.enabled = !newStatus;
                 renderTemplates();
                 addLog(`❌ 操作失败，已回滚：${err.message}`);
             });
     }
 
-    // 分组切换（立即生效）
     async function toggleGroup(group, newStatus) {
         const items = templates.filter(t => t.group === group);
         if (items.length === 0) return;
-        // 1. 立即更新本地
         items.forEach(t => t.enabled = newStatus);
         renderTemplates();
-
-        // 2. 后台逐个同步
         const promises = items.map(t => callApi(`/templates/${t.name}`, 'PUT', { enabled: newStatus }));
         Promise.allSettled(promises)
             .then(results => {
                 const failed = results.filter(r => r.status === 'rejected');
                 if (failed.length > 0) {
-                    // 有失败则重新加载服务器状态以修正
                     loadTemplates().then(() => renderTemplates());
-                    addLog(`⚠️ 分组 "${getGroupLabel(group)}" 部分同步失败，已从服务器刷新`);
+                    addLog(`⚠️ 分组 "${getGroupLabel(group)}" 部分同步失败，已刷新`);
                 } else {
                     addLog(`分组 "${getGroupLabel(group)}" 已${newStatus ? '全部启用' : '全部禁用'}`);
                 }
             });
     }
 
-    // 全局切换
     async function toggleAllTemplates() {
         if (templates.length === 0) { addLog('没有模板可操作'); return; }
         const allEnabled = templates.every(t => t.enabled);
         const newStatus = !allEnabled;
-        // 1. 立即更新所有
         templates.forEach(t => t.enabled = newStatus);
         renderTemplates();
-
-        // 2. 后台同步所有
         const promises = templates.map(t => callApi(`/templates/${t.name}`, 'PUT', { enabled: newStatus }));
         Promise.allSettled(promises)
             .then(results => {
                 const failed = results.filter(r => r.status === 'rejected');
                 if (failed.length > 0) {
                     loadTemplates().then(() => renderTemplates());
-                    addLog(`⚠️ 全局切换部分失败，已从服务器刷新`);
+                    addLog(`⚠️ 全局切换部分失败，已刷新`);
                 } else {
                     addLog(`✅ 已${newStatus ? '全部启用' : '全部禁用'}所有模板`);
                 }
             });
     }
 
-    // 删除模板（立即移除）
     async function deleteTemplate(name) {
         const idx = templates.findIndex(t => t.name === name);
         if (idx === -1) return;
         const tpl = templates[idx];
-        // 1. 立即从列表移除
         templates.splice(idx, 1);
         renderTemplates();
         addLog(`删除模板 "${tpl.label}"`);
-
-        // 2. 后台删除
         try {
             await callApi(`/templates/${name}`, 'DELETE');
         } catch (err) {
-            // 删除失败则重新加载（可能服务器仍保留）
             await loadTemplates();
             renderTemplates();
             addLog(`❌ 删除失败，已恢复：${err.message}`);
         }
     }
 
-    // ===== 事件绑定（使用事件代理）=====
+    // ===== 上传功能（直接上传，无裁剪）=====
+    function triggerUpload(group) {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/png';
+        input.style.display = 'none';
+        document.body.appendChild(input);
+        input.click();
+        input.addEventListener('change', async function(ev) {
+            if (this.files.length === 0) { document.body.removeChild(input); return; }
+            const file = this.files[0];
+            const formData = new FormData();
+            const baseName = file.name.replace(/\.png$/i, '');
+            formData.append('file', file);
+            formData.append('group', group);
+            formData.append('label', baseName);
+            formData.append('threshold', thresholdSlider.value || 0.80);
+
+            try {
+                addLog(`📤 上传 "${file.name}" 到分组 "${getGroupLabel(group)}"...`);
+                const res = await fetch(API_BASE + '/templates/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (data.success) {
+                    await loadTemplates();
+                    renderTemplates();
+                    addLog(`✅ 上传成功到 "${getGroupLabel(group)}"：${data.name}`);
+                } else {
+                    addLog(`❌ 上传失败：${data.message || '未知错误'}`);
+                }
+            } catch (e) {
+                addLog(`❌ 上传异常：${e.message}`);
+            } finally {
+                document.body.removeChild(input);
+            }
+        });
+    }
+
+    // ===== 事件绑定（模板列表点击）=====
     function bindTemplateEvents() {
         templateListEl.removeEventListener('click', handleTemplateClick);
         templateListEl.addEventListener('click', handleTemplateClick);
@@ -696,105 +738,17 @@
         if (action === 'toggle' && name) {
             const tpl = templates.find(t => t.name === name);
             if (!tpl) return;
-            const newStatus = !tpl.enabled;
-            toggleSingleTemplate(name, newStatus);
-            e.preventDefault();
+            toggleSingleTemplate(name, !tpl.enabled);
         } else if (action === 'delete' && name) {
             if (!confirm(`确定要删除模板 "${name}" 吗？`)) return;
             deleteTemplate(name);
-            e.preventDefault();
         } else if (action === 'upload-group' && group) {
             triggerUpload(group);
-            e.preventDefault();
         } else if (action === 'toggle-group' && group) {
             const items = templates.filter(t => t.group === group);
             if (items.length === 0) return;
             const allEnabled = items.every(t => t.enabled);
-            const newStatus = !allEnabled;
-            toggleGroup(group, newStatus);
-            e.preventDefault();
-        }
-    }
-
-    // ===== 上传触发（保持等待，因为必须确认成功）=====
-    function triggerUpload(group) {
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = 'image/png';
-        input.style.display = 'none';
-        document.body.appendChild(input);
-        input.click();
-        input.addEventListener('change', function(ev) {
-            if (this.files.length === 0) { document.body.removeChild(input); return; }
-            const file = this.files[0];
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                showCropModal(e.target.result, group, file.name);
-                document.body.removeChild(input);
-            };
-            reader.readAsDataURL(file);
-        });
-    }
-
-    // ===== 裁剪 =====
-    function showCropModal(src, group, fileName) {
-        currentUploadGroup = group;
-        currentFileName = fileName;
-        const modal = document.getElementById('cropModal');
-        const img = document.getElementById('cropImage');
-        modal.style.display = 'flex';
-        img.src = src;
-        img.onload = function() {
-            if (cropper) cropper.destroy();
-            cropper = new Cropper(img, {
-                aspectRatio: NaN,
-                viewMode: 1,
-                autoCropArea: 0.8,
-                background: false,
-                zoomable: true,
-                scalable: false,
-            });
-        };
-        if (img.complete) img.onload();
-    }
-
-    function closeCropModal() {
-        if (cropper) { cropper.destroy(); cropper = null; }
-        document.getElementById('cropModal').style.display = 'none';
-        document.getElementById('cropImage').src = '';
-        currentUploadGroup = null;
-        currentFileName = null;
-    }
-
-    async function cropAndUpload() {
-        if (!cropper) return;
-        const canvas = cropper.getCroppedCanvas({
-            width: 300, height: 300,
-            minWidth: 50, minHeight: 50,
-            imageSmoothingQuality: 'high'
-        });
-        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-        const formData = new FormData();
-        const baseName = currentFileName ? currentFileName.replace(/\.png$/i, '') : '裁剪模板';
-        formData.append('file', blob, currentFileName || `${baseName}.png`);
-        formData.append('group', currentUploadGroup);
-        formData.append('label', baseName);
-        formData.append('threshold', thresholdSlider.value || 0.80);
-
-        try {
-            const res = await fetch(API_BASE + '/templates/upload', { method: 'POST', body: formData });
-            const data = await res.json();
-            if (data.success) {
-                await loadTemplates();
-                renderTemplates();
-                addLog(`✅ 上传到分组 "${getGroupLabel(currentUploadGroup)}"：${data.name}`);
-            } else {
-                addLog(`❌ 上传失败：${data.message || '未知错误'}`);
-            }
-        } catch (e) {
-            addLog(`❌ 上传异常：${e.message}`);
-        } finally {
-            closeCropModal();
+            toggleGroup(group, !allEnabled);
         }
     }
 
@@ -837,10 +791,8 @@
         const tpl = templates.find(t => t.name === name);
         if (!tpl) return;
         const newStatus = this.checked;
-        // 乐观更新
         tpl.enabled = newStatus;
         renderTemplates();
-        // 异步同步
         try {
             await callApi(`/templates/${name}`, 'PUT', { enabled: newStatus });
             addLog(`弹窗 "${tpl.label}" ${newStatus ? '启用' : '禁用'}`);
@@ -848,18 +800,18 @@
             tpl.enabled = !newStatus;
             renderTemplates();
             addLog(`❌ 弹窗操作失败，已回滚：${err.message}`);
-            this.checked = !newStatus; // 恢复复选框状态
+            this.checked = !newStatus;
         }
     }
 
-    // ===== 刷新模板（完整从后端加载）=====
+    // ===== 刷新模板 =====
     async function refreshTemplates() {
         await loadTemplates();
         renderTemplates();
         renderPopupCheckboxes();
     }
 
-    // ===== 控制按钮（保持不变）=====
+    // ===== 控制按钮 =====
     btnStart.addEventListener('click', async function() {
         if (isRunning && !isPaused) return;
         if (isPaused) {
@@ -1010,16 +962,7 @@
         } catch (e) { /* 静默 */ }
     }, POLL_INTERVAL);
 
-    // ===== 模态框绑定 =====
-    document.getElementById('cropConfirmBtn').addEventListener('click', cropAndUpload);
-    document.getElementById('cropCancelBtn').addEventListener('click', closeCropModal);
-    document.getElementById('cropResetBtn').addEventListener('click', function() {
-        if (cropper) cropper.reset();
-    });
-    document.getElementById('cropModal').addEventListener('click', function(e) {
-        if (e.target === this) closeCropModal();
-    });
-
+    // ===== 全局按钮 =====
     document.getElementById('btnToggleAll').addEventListener('click', toggleAllTemplates);
 
     // ===== 初始化 =====
@@ -1028,7 +971,7 @@
         await refreshTemplates();
         updateStats();
         updateStep('就绪');
-        addLog('控制面板已加载，请点击“刷新设备”');
+        addLog('控制面板已加载，请点击"刷新设备"');
         thresholdDisplay.textContent = thresholdSlider.value;
         document.getElementById('refreshDevices').click();
     }
@@ -1036,7 +979,6 @@
 
     window.addEventListener('beforeunload', function() {
         if (window._mockInterval) clearInterval(window._mockInterval);
-        if (cropper) cropper.destroy();
     });
 </script>
 </body>
